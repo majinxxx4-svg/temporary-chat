@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8" />
+<title>Temporary Chat</title>
+
+<style>
+  body {
+    margin: 0;
+    background: #1f1f1f;
+    font-family: Arial;
+    color: #00ff88;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    height: 100vh;
+  }
+
+  .chat {
+    width: 380px;
+    background: #2a2a2a;
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: 0 0 20px rgba(0,0,0,.4);
+  }
+
+  .top {
+    margin-bottom: 10px;
+  }
+
+  #messages {
+    height: 420px;
+    overflow-y: auto;
+    border: 1px solid #444;
+    border-radius: 10px;
+    padding: 10px;
+    margin-bottom: 10px;
+    background: #232323;
+  }
+
+  .msg {
+    margin-bottom: 10px;
+    word-wrap: break-word;
+  }
+
+  .nick {
+    color: #00ff88;
+    font-weight: bold;
+  }
+
+  .text {
+    color: #9dffbf;
+  }
+
+  .bottom {
+    display: flex;
+    gap: 8px;
+  }
+
+  input {
+    background: #333;
+    color: #00ff88;
+    border: none;
+    border-radius: 10px;
+    padding: 12px;
+  }
+
+  #messageInput {
+    flex: 1;
+  }
+
+  button {
+    background: #00ff88;
+    color: black;
+    border: none;
+    border-radius: 10px;
+    padding: 12px;
+    cursor: pointer;
+    font-weight: bold;
+  }
+
+  button:hover {
+    opacity: .9;
+  }
+
+  .link {
+    font-size: 12px;
+    margin-top: 8px;
+    color: #8f8f8f;
+    word-break: break-all;
+  }
+</style>
+</head>
+
+<body>
+
+<div class="chat">
+
+  <div class="top">
+    <input id="nickname" placeholder="Twój pseudonim" />
+  </div>
+
+  <div id="messages"></div>
+
+  <div class="bottom">
+    <input id="messageInput" placeholder="Napisz wiadomość..." />
+    <button onclick="sendMessage()">Wyślij</button>
+  </div>
+
+  <div class="link">
+    Udostępnij link:<br>
+    <span id="roomLink"></span>
+  </div>
+
+</div>
+
+<script>
+  const roomId = window.location.pathname.split("/").pop();
+
+  document.getElementById("roomLink").textContent =
+    window.location.href;
+
+  const protocol =
+    window.location.protocol === "https:" ? "wss" : "ws";
+
+  const ws = new WebSocket(
+    `${protocol}://${window.location.host}/${roomId}`
+  );
+
+  const messages = document.getElementById("messages");
+  const messageInput = document.getElementById("messageInput");
+
+  ws.onmessage = (event) => {
+    const data = JSON.parse(event.data);
+
+    const div = document.createElement("div");
+    div.className = "msg";
+
+    div.innerHTML = `
+      <span class="nick">${data.nick}:</span>
+      <span class="text">${data.text}</span>
+    `;
+
+    messages.appendChild(div);
+
+    messages.scrollTop = messages.scrollHeight;
+  };
+
+  function sendMessage() {
+    const nick =
+      document.getElementById("nickname").value || "Anon";
+
+    const text = messageInput.value.trim();
+
+    if (!text) return;
+
+    ws.send(JSON.stringify({
+      nick,
+      text
+    }));
+
+    messageInput.value = "";
+  }
+
+  messageInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      sendMessage();
+    }
+  });
+</script>
+
+</body>
+</html>
